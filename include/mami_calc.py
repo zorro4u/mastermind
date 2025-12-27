@@ -30,8 +30,8 @@ class Calculation(Setup):
 
         # determines all solutions
         allvariants = cls.gen_allvariants()
-        variants    = allvariants.copy()
-        #variants    = deepcopy(allvariants)
+        reduced_var = allvariants.copy()
+        #reduced_var = deepcopy(allvariants)
 
         # generates a single random code to be found
         if not code:
@@ -48,14 +48,14 @@ class Calculation(Setup):
                 print(up + code_hide + "\n")
 
         cls.secret = code
-        prev_guesses = []
+        cls.prev_guesses = []
         step = black = 0
         while black < columns and step < cls.limit:
             step += 1
 
             # gets a guess
             if cls.statistic or cls.autosolver:
-                guess = cls.get_guess(step, variants, allvariants)
+                guess = cls.get_guess(step, reduced_var, allvariants)
             else:
                 guess = cls.input_seq(f'?_{step:02}: ')
 
@@ -66,16 +66,14 @@ class Calculation(Setup):
             # from the current variant pool. The current guess is omitted. The right
             # variant will always be there until the end.
             # (-> bottle neck)
-            new_variants = [vari for vari in variants if cls.feedback(guess, vari) == answer]
+            new_variants = [vari for vari in reduced_var if cls.feedback(guess, vari) == answer]
 
             if not cls.statistic:
-                cls.show_guess(step, guess, new_variants, answer, variants)
+                cls.show_guess(step, guess, answer, new_variants, reduced_var)
 
             # ready for a new guess
-            variants = new_variants
-            prev_guesses.append(guess)
-
-            cls.prev_guesses = prev_guesses
+            reduced_var = new_variants
+            cls.prev_guesses.append(guess)
 
         if black != columns and not cls.statistic:
             cls.show_gameover(code)
@@ -237,28 +235,28 @@ class Calculation(Setup):
 
 
     @classmethod
-    def get_guess(cls, step, variants, allvariants):
+    def get_guess(cls, step, reduced_var, allvariants):
         """ selects an item from a list of variants:
         """
         algo = cls.algo
 
         if algo == 1:
-            return cls.random_mode(step, variants)
+            return cls.random_mode(step, reduced_var)
         if algo == 2:
-            return cls.knuth_mode(variants, allvariants)
+            return cls.knuth_mode(reduced_var, allvariants)
         if algo == 3:
-            return cls.kooi_mode(variants, allvariants)
+            return cls.kooi_mode(reduced_var, allvariants)
         if algo == 4:
-            return cls.irvi_mode(variants, allvariants)
+            return cls.irvi_mode(reduced_var, allvariants)
 
 
     @classmethod
-    def random_mode(cls, step, variants):
+    def random_mode(cls, step, reduced_var):
         """ (1) selects a random element from the 'variants' list
             random modify: calculate the first one, only in manual mode
         """
         if  cls.statistic or step > 1:
-            return random.sample(variants, 1)[0]    # string
+            return random.sample(reduced_var, 1)[0]    # string
 
         # step == 1, special first pattern
         else:
@@ -266,31 +264,31 @@ class Calculation(Setup):
             # 1122, 1123, 1234, random
             if cls.repetition:
                 first = [cls.first_pattern(0), cls.first_pattern(1), cls.first_pattern(2)]
-                        #,random.sample(variants, 1)[0]]
+                        #,random.sample(reduced_var, 1)[0]]
             else:
                 first = [cls.first_pattern()]   # 1234
 
             res = []
             for guess in first:
                 answer = cls.feedback(guess, cls.secret)
-                new_variants = [vari for vari in variants if cls.feedback(guess, vari) == answer]
+                new_variants = [vari for vari in reduced_var if cls.feedback(guess, vari) == answer]
                 res.append((guess, len(new_variants)))
 
             return min(res, key=lambda x: x[1])[0]
 
 
     @classmethod
-    def knuth_mode(cls, variants, allvariants):
+    def knuth_mode(cls, reduced_var, allvariants):
         """ (2) Knuth (worst-case-strategy), five-guess-algo
             1st best pattern: '1122' -- does not necessarily have to be calculated
             this realisation based: https://github.com/Joshua-Noble/Mastermind-Solver
         """
         # first
-        if len(variants) == len(allvariants):
+        if len(reduced_var) == len(allvariants):
             return cls.first_pattern(0)
         # last
-        if len(variants) == 1:
-            return variants[0]
+        if len(reduced_var) == 1:
+            return reduced_var[0]
 
         best_max = []
         for allvari in allvariants:
@@ -299,7 +297,7 @@ class Calculation(Setup):
                 # store feedbacks (allvari_vs_variants) and vari
                 # sorted by feedback
                 # [((0,0),v1), ((0,0),v9), ((0,1),v21), ...]
-                #data = [(feedback(allvari, var), var) for var in variants]
+                #data = [(feedback(allvari, var), var) for var in reduced_var]
                 #data = sorted(data, key=lambda x: x[0])   # sort by first element
 
                 # variants grouped by feedbacks
@@ -313,7 +311,7 @@ class Calculation(Setup):
                 #for _, group in groups:
                 #    max_grp = max(max_grp, len(list(group)))
 
-                histo = Counter(cls.feedback(allvari, var) for var in variants)
+                histo = Counter(cls.feedback(allvari, var) for var in reduced_var)
                 max_grp = max(histo.values())
 
                 # store allvari and its max_grp,
@@ -331,7 +329,7 @@ class Calculation(Setup):
         next_guess = ""
         for allvari, max_grp in best_max:
             if max_grp == min_grp:
-                if allvari in variants:
+                if allvari in reduced_var:
                     next_guess = allvari
                     break
                 if first:
@@ -342,16 +340,16 @@ class Calculation(Setup):
 
 
     @classmethod
-    def kooi_mode(cls, variants, allvariants):
+    def kooi_mode(cls, reduced_var, allvariants):
         """ (3) Kooi (most-parts-strategy), most best average
             1st best pattern '1123' or '1234'
         """
         # first
-        if len(variants) == len(allvariants):
+        if len(reduced_var) == len(allvariants):
             return cls.first_pattern(1)
         # last
-        if len(variants) == 1:
-            return variants[0]
+        if len(reduced_var) == 1:
+            return reduced_var[0]
 
         fdb_counter = []
         for allvari in allvariants:
@@ -363,7 +361,7 @@ class Calculation(Setup):
                 # Counter(): merge feedbs and count it, dict((0,0):ct1, (0,1):ct2, ...)
                 # len(): counts the feedbacks in the dict
                 # store allvari and its feedback_counter
-                count_fdb = len(Counter(cls.feedback(allvari, var) for var in variants))
+                count_fdb = len(Counter(cls.feedback(allvari, var) for var in reduced_var))
 
                 fdb_counter.append((allvari, count_fdb))
 
@@ -378,7 +376,7 @@ class Calculation(Setup):
         next_guess = ""
         for allvari, count_fdb in fdb_counter:
             if count_fdb == max_fdb:
-                if allvari in variants:
+                if allvari in reduced_var:
                     next_guess = allvari
                     break
                 if first:
@@ -389,21 +387,21 @@ class Calculation(Setup):
 
 
     @classmethod
-    def irvi_mode(cls, variants, allvariants):
+    def irvi_mode(cls, reduced_var, allvariants):
         """ (4) Irving (expected-size-strategy), 1st best pattern '1123'
         """
         # first
-        if len(variants) == len(allvariants):
+        if len(reduced_var) == len(allvariants):
             return cls.first_pattern(1)
         # last
-        if len(variants) == 1:
-            return variants[0]
+        if len(reduced_var) == 1:
+            return reduced_var[0]
 
         exp_size = []
         for allvari in allvariants:
             # skip previous guesses
             if not allvari in cls.prev_guesses:
-                histo = Counter(cls.feedback(allvari, var) for var in variants)
+                histo = Counter(cls.feedback(allvari, var) for var in reduced_var)
                 expsize = 0
                 for value in histo.values():
                     expsize += value**2
@@ -422,7 +420,7 @@ class Calculation(Setup):
 
         for allvari, expsize in exp_size:
             if expsize == min_size:
-                if allvari in variants:
+                if allvari in reduced_var:
                     next_guess = allvari
                     break
                 if first:

@@ -116,7 +116,8 @@ class ProgressBar:
         print(self.char * self.char_off, end="")
 
     def update(self):
-        """ progress bar output """
+        """ progress bar output
+        """
         self.trigger += 1
         if self.trigger == self.step:
             self.trigger = 0

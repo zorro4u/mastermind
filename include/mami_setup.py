@@ -201,61 +201,60 @@ class Setup(File):
 
 
     @classmethod
-    def show_guess(cls, step, guess, new_variants, result, old_variants):
-        """ show the guess & feedback
+    def show_guess(cls, step, guess, result, new_variant_pool, prev_variant_pool):
+        """ show the guess & answer
         """
         black, white = result
-        len_vari = len(new_variants)
+        len_vari = len(new_variant_pool)
         msg_feedb = f'-> {cls.lang['black'][0]}:{black} {cls.lang['white'][0]}:{white}'
-        msg = msg_guess = msg_vari = msg_end = step_right = step_up = ""
+        msg = msg_vari = msg_end = step_up = ""
+        msg_guess = f'?_{step:02}: {guess} '
 
-        if cls.autosolver:
-            msg_guess = f'?_{step:02}: {guess} '
+        if not cls.autosolver:
+            step_up = "\033[1A"   # 1x up to input line
 
-        else:
-            step_up = "\033[1A"   # 1x
-            if guess in old_variants:
-                step_right = f'\033[{6 + cls.columns + 1}C'
-
-            # The guess is not in the reducing variants
+            # If guess is not in the reducing variants
             # and has already been cancelled.
-            else:
+            if guess not in prev_variant_pool:
+                # give a red marked output
                 msg_guess = f'?_{step:02}: {fg.red}{guess}{fg.off} '
+
 
         tmp1 = f'{len_vari:,}:'
 
         if cls.show_hint and cls.algo == 1:
             tmp2 = f' | {tmp1:<5} '
-            tmp3 = str(new_variants)
-            if len_vari > 3:     # too many variants to show, only 3
-                tmp3 = str(new_variants[:3]) + "\033[1D" + ", ...]"
+            tmp3 = str(new_variant_pool)
+
+            # too many variants to show, only 3
+            if len_vari > 3:
+                tmp3 = str(new_variant_pool[:3]) + "\033[1D" + ", ...]"
             msg_vari = tmp2 + tmp3
+
         else:
             msg_vari = f' | {tmp1[:-1]:<5} '
 
 
         # not yet solved, show variants
         if black < cls.columns:
-            msg = msg_guess + msg_feedb + msg_vari + msg_end
-
+            msg = step_up + msg_guess + msg_feedb + msg_vari + msg_end
 
         # solved
         else:
             if cls.autosolver:
                 msg_guess = f'{msg_guess}'
-                step_up = ""
             else:
                 msg_guess = f'?_{step:02}: {guess} '    # same as input_str
 
             last = fg.green + msg_guess + "-> " + cls.lang['done'].capitalize() + " !" + fg.off
-            step_right = ""
 
             code = cls.lang['secret'].upper()+": " + guess
             up   = f'\033[{step + cls.error_ct + 1}A'
             down = f'\033[{step + cls.error_ct + 1}B'
             left = f'\033[{len(code)}D'
             show_code = up + fg.green + code + fg.off + down + left
-            msg = show_code + last
+
+            msg = step_up + show_code + last
 
         # len(input_msg)    # 6 + 1x space
         # len(input_user)   # columns
@@ -265,7 +264,7 @@ class Setup(File):
         # \33[1A jump 1x up
         # A B C D : up, down, right, left
 
-        print (step_right + step_up + msg)
+        print (msg)
 
 
     @classmethod
