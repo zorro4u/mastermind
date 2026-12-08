@@ -13,7 +13,7 @@ class Init:
     # ==========================================================
     # Initial User Values
 
-    language   = 1       # Language of outputs: en:1, de:2, fr:3
+    language   = 2       # Language of outputs: en:1, de:2, fr:3
     char       = 6
     columns    = 4
     limit      = 10
@@ -21,6 +21,7 @@ class Init:
     numbers    = True    # digits (or letters) as character: yes
     autocoder  = True    # the code maker, automatic
     autosolver = False   # the code breaker, automatic
+    autofeedbk = True    # answer to a guess, automatic
     show_hint  = True    # give a hint in manual solver mode
     statistic  = False   # a special mode to determine avg of guesses
     algo       = 1       # solver algorithm: Random:1, Knuth:2, Kooi:3, Irving:4

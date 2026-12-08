@@ -34,7 +34,7 @@ class Calculation(Setup):
         #reduced_var = deepcopy(allvariants)
 
         # generates a single random code to be found
-        if not code:
+        if not code and cls.autofeedbk:
             if cls.autocoder:
                 code = cls.gen_variant()
                 print(f'{cls.lang['secret']+":":6}{"*" * columns}\n')
@@ -60,7 +60,13 @@ class Calculation(Setup):
                 guess = cls.input_seq(f'?_{step:02}: ')
 
             # gets a feedback for 'guess' vs. 'code'
-            answer = black, _ = cls.feedback(guess, code)
+            if cls.statistic or cls.autofeedbk:
+                answer = black, _ = cls.feedback(guess, code)
+            elif not (len(reduced_var) == 1 and guess == reduced_var[0]):
+                answer = black, _ = cls.input_feedback()
+            else:
+                answer = black, _ = (4,0)
+
 
             # Filters out those with the same answer pattern for the current guess
             # from the current variant pool. The current guess is omitted. The right
@@ -70,6 +76,10 @@ class Calculation(Setup):
 
             if not cls.statistic:
                 cls.show_guess(step, guess, answer, new_variants, reduced_var)
+
+                # non logical manual input
+                if guess not in reduced_var:
+                    new_variants = reduced_var
 
             # ready for a new guess
             reduced_var = new_variants

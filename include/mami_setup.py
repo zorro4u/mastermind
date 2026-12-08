@@ -49,6 +49,9 @@ class Setup(File):
         if cls.autosolver and cls.algo > 1:
             msg_setup += f'{lang['algo'].capitalize():18}: {cls.ALGO_SET[cls.algo]}\n'
 
+        if not cls.autosolver:
+            msg_setup += f'{lang['feedbk'].capitalize():18}: {cls.autofeedbk}\n'
+
         if cls.algo == 1:
             msg_setup += f'{lang['hint'].capitalize():18}: {cls.show_hint}\n'
 
@@ -132,8 +135,15 @@ class Setup(File):
             msg = f'  {lang['alg_B']+" ":.<19}{fg.grey}{" <"+str(cls.algo)+">":8}{fg.off}: '
             x = cls.input_int(msg, max_in=len(cls.ALGO_SET))
             cls.algo = x if x != "" else cls.algo
+            cls.autofeedbk = True
+
         elif not cls.statistic:
             cls.algo = 1      # manual mode only with random algo
+
+            msg = (f'# {lang['feedbk'].capitalize()+" ":.<19}{fg.grey}'
+                f'{" ["+str(cls.autofeedbk)+"]":8}{fg.off}: ')
+            x = cls.input_bool(msg)
+            cls.autofeedbk = x if x != "" else cls.autofeedbk
 
         if cls.algo==1:
             msg = (f'# {lang['hint'].capitalize()+" ":.<19}'
@@ -147,6 +157,8 @@ class Setup(File):
 
 
         if cls.statistic:
+            cls.autofeedbk = True
+
             msg = (f'# {lang['algo_all']+" ":.<19}{fg.grey}'
                    f'{" ["+str(cls.algo_all)+"]":8}{fg.off}: ')
             x = cls.input_bool(msg)
@@ -211,7 +223,10 @@ class Setup(File):
         msg_guess = f'?_{step:02}: {guess} '
 
         if not cls.autosolver:
-            step_up = "\033[1A"   # 1x up to input line
+            step_up = "\033[1A"       # 1x up to input line
+
+            if not cls.autofeedbk:
+                step_up = "\033[2A"   # 2x up to input line
 
             # If guess is not in the reducing variants
             # and has already been cancelled.
@@ -241,6 +256,25 @@ class Setup(File):
 
         # solved
         else:
+            show_code = code = up = down = left = ''
+
+            # show the secret code
+            if cls.autosolver:
+                code = cls.lang['secret'].upper() + ": " + guess
+                up   = f'\033[{step + cls.error_ct + 1}A'
+                down = f'\033[{step + cls.error_ct + 1}B'
+                left = f'\033[{len(code)}D'
+                show_code = up + fg.green + code + fg.off + down + left
+
+            else:
+                if cls.autofeedbk:
+                    step_up = "\033[1A"    # 1x up
+
+                elif (len(prev_variant_pool) == 1 and guess == prev_variant_pool[0]):
+                    step_up = "\033[1A"
+
+
+            # manipulate the last line of input
             if cls.autosolver:
                 msg_guess = f'{msg_guess}'
             else:
@@ -248,13 +282,9 @@ class Setup(File):
 
             last = fg.green + msg_guess + "-> " + cls.lang['done'].capitalize() + " !" + fg.off
 
-            code = cls.lang['secret'].upper()+": " + guess
-            up   = f'\033[{step + cls.error_ct + 1}A'
-            down = f'\033[{step + cls.error_ct + 1}B'
-            left = f'\033[{len(code)}D'
-            show_code = up + fg.green + code + fg.off + down + left
-
             msg = step_up + show_code + last
+
+        print (msg)
 
         # len(input_msg)    # 6 + 1x space
         # len(input_user)   # columns
@@ -264,7 +294,6 @@ class Setup(File):
         # \33[1A jump 1x up
         # A B C D : up, down, right, left
 
-        print (msg)
 
 
     @classmethod
@@ -417,6 +446,7 @@ class Setup(File):
         #if cls.statistic:
         #    cls.autocoder = True
         #    cls.autosolver = True
+        #    cls.autofeedbk = True
 
         # in manual mode no statistic option
         #if not cls.autocoder or not cls.autosolver:
@@ -437,6 +467,18 @@ class Setup(File):
         # cut the complexity and set char/col down
         cls.char = cls.max_char(cls.char)
         cls.columns = cls.max_col(cls.columns)
+
+        # dict of feedback
+        cls.dic_fb = {(b, w):0 for b in range(cls.columns + 1) for w in range(cls.columns + 1 - b)}
+        cls.dic_fb.pop((cls.columns-1, 1))
+
+        # helper mode for external games
+        # if manual feedback, no manual code needed
+        if not cls.autofeedbk:
+            cls.autocoder = True
+
+        #if cls.autosolver:
+        #    cls.autofeedbk = True
 
 
     @classmethod
@@ -590,6 +632,31 @@ class Setup(File):
                 return x
             except ValueError:
                 print(f'{fg.magenta}{cls.lang['only2']}{fg.off}')
+
+
+    @classmethod
+    def input_feedback(cls):
+        """ black/white
+        """
+        while True:
+            try:
+                fb = input('<bw>: ')
+
+                # 1up, erase msg, jump left
+                print(f'\33[1A{" "*(len(fb)+10)}\33[{len(fb)+10}D')
+
+                #if len(fb) == 2:                    # max: '99' feedback
+                x = int(fb)
+
+                if (int(fb[0]), int(fb[1])) in cls.dic_fb:
+                    return int(fb[0]), int(fb[1])
+
+                raise ValueError
+
+            except ValueError:
+                print('Not a correct input...')
+
+
 
 
 # ==========================================================
