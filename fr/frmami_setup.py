@@ -98,11 +98,11 @@ class Setup(File):
         msg = (f'# {lang['rep']+" ":.<19}{fg.grey}'
                f'{" ["+str(not cls.repetition)+"]":8}{fg.off}: ')
         x = cls.input_bool(msg)
-        cls.repetition = not x if x != "" else cls.repetition
+        cls.repetition = not x if not x else cls.repetition
 
         msg = f'# {lang['dig']+" ":.<19}{fg.grey}{" ["+str(cls.numbers)+"]":8}{fg.off}: '
         x = cls.input_bool(msg)
-        cls.numbers = x if x != "" else cls.numbers
+        cls.numbers = x if not x else cls.numbers
 
         maxi = 10 if cls.numbers else 26
         msg = f'# {lang['char']+" ":.<19}{fg.grey}{" <"+str(cls.char)+">":8}{fg.off}: '
@@ -123,12 +123,12 @@ class Setup(File):
         msg = (f'# {lang['coder'].capitalize()+" ":.<19}{fg.grey}'
                f'{" ["+str(cls.autocoder)+"]":8}{fg.off}: ')
         x = cls.input_bool(msg)
-        cls.autocoder = x if x != "" else cls.autocoder
+        cls.autocoder = x if not x else cls.autocoder
 
         msg = (f'# {lang['solver'].capitalize()+" ":.<19}{fg.grey}'
                f'{" ["+str(cls.autosolver)+"]":8}{fg.off}: ')
         x = cls.input_bool(msg)
-        cls.autosolver = x if x != "" else cls.autosolver
+        cls.autosolver = x if not x else cls.autosolver
 
         if cls.autosolver:
             print(f'# {lang['alg_A']}')
@@ -143,17 +143,17 @@ class Setup(File):
             msg = (f'# {lang['feedbk'].capitalize()+" ":.<19}{fg.grey}'
                 f'{" ["+str(cls.autofeedbk)+"]":8}{fg.off}: ')
             x = cls.input_bool(msg)
-            cls.autofeedbk = x if x != "" else cls.autofeedbk
+            cls.autofeedbk = x if not x else cls.autofeedbk
 
         if cls.algo==1:
             msg = (f'# {lang['hint'].capitalize()+" ":.<19}'
                    f'{fg.grey}{" ["+str(cls.show_hint)+"]":8}{fg.off}: ')
             x = cls.input_bool(msg)
-            cls.show_hint = x if x != "" else cls.show_hint
+            cls.show_hint = x if not x else cls.show_hint
 
         msg = f'# {lang['stat']+" ":.<19}{fg.grey}{" ["+str(cls.statistic)+"]":8}{fg.off}: '
         x = cls.input_bool(msg)
-        cls.statistic = x if x != "" else cls.statistic
+        cls.statistic = x if not x else cls.statistic
 
 
         if cls.statistic:
@@ -162,7 +162,7 @@ class Setup(File):
             msg = (f'# {lang['algo_all']+" ":.<19}{fg.grey}'
                    f'{" ["+str(cls.algo_all)+"]":8}{fg.off}: ')
             x = cls.input_bool(msg)
-            cls.algo_all = x if x != "" else cls.algo_all
+            cls.algo_all = x if not x else cls.algo_all
 
             if not cls.algo_all and not cls.autosolver:
                 print(f'# {lang['alg_A']}')
@@ -174,7 +174,7 @@ class Setup(File):
             msg = (f'# {"TOR_"+lang['file']+" ":.<19}{fg.grey}'
                    f'{" ["+str(cls.tor_help)+"]":8}{fg.off}: ')
             x = cls.input_bool(msg)
-            cls.tor_help = x if x != "" else cls.tor_help
+            cls.tor_help = x if not x else cls.tor_help
 
             _run = f'{cls.stat_runs:,d}'
             runs = f'{" <" + _run + ">":8}'
@@ -192,7 +192,7 @@ class Setup(File):
             #msg = (f'(15) {lang['thread']+" ":.<19}{fg.grey}'
             #       f'{" ["+str(cls.thread)+"]":8}{fg.off}: ')
             #x = input_bool(msg)
-            #cls.thread = x if x != "" else cls.thread
+            #cls.thread = x if not x else cls.thread
 
         print(f'# {lang['solu'].capitalize():27}: {cls.len_variants():,d}')
         #print(f'{lang['feedb'].capitalize():27}: {cls.len_variants()**2:,d}')
@@ -205,7 +205,6 @@ class Setup(File):
         msg = "[ Start ] <--| "
         print('\33[2A')                     # cursor: 2up, and 1down for print() = 1up
         key = cls.input_bool(msg)
-        key = key if key != "" else True    # input [enter] = 'yes'
         print(f'\33[1A{" "*(len(msg)+10)}\33[{len(msg)+10}D')   # 1up, erase msg, jump left
         if not key:
             print("\33[2A")     # 1up
@@ -377,10 +376,7 @@ class Setup(File):
         """ show the setup question and delete it after input
         """
         msg_input = f'{cls.lang['setup']+" ? ":20}'
-        key = cls.input_bool(msg_input)
-        key = True if key == "" else key
-        key_chg = not key
-        if key_chg:
+        if not cls.input_bool(msg_input):
             cls.change_setup()
 
         else:
@@ -400,8 +396,7 @@ class Setup(File):
         """ show the question and delete the show
         """
         msg_input = f'\n{cls.lang['repeat'].capitalize()+" ?":20}'
-        key = cls.input_bool(msg_input)
-        return True if key == "" else key
+        return cls.input_bool(msg_input)
 
 
     @classmethod
@@ -539,7 +534,7 @@ class Setup(File):
     # ==========================================================
 
     @classmethod
-    def input_seq(cls, text, manu_coder=False):
+    def input_seq(cls, text, manu_coder=False) -> str:
         """ returns the code/guess string as input value
         """
         while True:
@@ -570,7 +565,7 @@ class Setup(File):
 
 
     @classmethod
-    def input_int(cls, text, min_in=1, max_in=10, **chk):
+    def input_int(cls, text, min_in=1, max_in=10, **chk) -> int|str:
         """ returns an integer as input value
         """
         while True:
@@ -602,12 +597,13 @@ class Setup(File):
                         x = int("error")
 
                 return x
+
             except ValueError:
                 print(f'{fg.magenta}{cls.lang['only1']}: {min_in}-{max_in}{fg.off}')
 
 
     @classmethod
-    def input_bool(cls, text):
+    def input_bool(cls, text) -> bool:
         """ returns a boolean as input value
         """
         while True:
@@ -620,22 +616,22 @@ class Setup(File):
                     y = ["y", "yes"] + cls.lang['yes']
                     n = ["n", "no", "2"] + cls.lang['no']
                     if x.lower() in y:
-                        x = 1
+                        x = True
                     elif x.lower() in n:
-                        x = 0
-                    x = int(x)
-
-                    if x < 0 or x > 1:    # only 0/1
+                        x = False
+                    else:
                         x = int("error")  # Exception ValueError
 
                     return bool(x)
-                return x
+
+                return True     # [enter]
+
             except ValueError:
                 print(f'{fg.magenta}{cls.lang['only2']}{fg.off}')
 
 
     @classmethod
-    def input_feedback(cls):
+    def input_feedback(cls) -> tuple[int, int]:
         """ black/white
         """
         while True:
