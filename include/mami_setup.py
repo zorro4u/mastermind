@@ -92,7 +92,7 @@ class Setup(File):
         print(f'# {lang['lang1'].capitalize()}')
         msg = f'  {lang['lang2']+" ":.<19}{fg.grey}{" <"+str(cls.language)+">":8}{fg.off}: '
         x = cls.input_int(msg, max_in=len(cls.LANG_DICT))
-        cls.language = x if x != "" else cls.language
+        cls.language = x if x != -999 else cls.language
         lang = cls.LANG_DICT[1] | cls.LANG_DICT[cls.language]
 
         msg = (f'# {lang['rep']+" ":.<19}{fg.grey}'
@@ -107,18 +107,18 @@ class Setup(File):
         maxi = 10 if cls.numbers else 26
         msg = f'# {lang['char']+" ":.<19}{fg.grey}{" <"+str(cls.char)+">":8}{fg.off}: '
         x = cls.input_int(msg, max_in=maxi, chk_char=True)
-        cls.char = x if x != "" else cls.char
+        cls.char = x if x != -999 else cls.char
 
         if not cls.repetition:
             maxi = cls.char
         msg = f'# {lang['col']+" ":.<19}{fg.grey}{" <"+str(cls.columns)+">":8}{fg.off}: '
         x = cls.input_int(msg, max_in=maxi, chk_col=True)
-        cls.columns = x if x != "" else cls.columns
+        cls.columns = x if x != -999 else cls.columns
 
         msg = (f'# {lang['limit'].capitalize()+" ":.<19}{fg.grey}'
                f'{" <"+str(cls.limit)+">":8}{fg.off}: ')
         x = cls.input_int(msg, max_in=50)
-        cls.limit = x if x != "" else cls.limit
+        cls.limit = x if x != -999 else cls.limit
 
         msg = (f'# {lang['coder'].capitalize()+" ":.<19}{fg.grey}'
                f'{" ["+str(cls.autocoder)+"]":8}{fg.off}: ')
@@ -134,7 +134,7 @@ class Setup(File):
             print(f'# {lang['alg_A']}')
             msg = f'  {lang['alg_B']+" ":.<19}{fg.grey}{" <"+str(cls.algo)+">":8}{fg.off}: '
             x = cls.input_int(msg, max_in=len(cls.ALGO_SET))
-            cls.algo = x if x != "" else cls.algo
+            cls.algo = x if x != -999 else cls.algo
             cls.autofeedbk = True
 
         elif not cls.statistic:
@@ -169,7 +169,7 @@ class Setup(File):
                 msg = (f'  {lang['alg_B']+" ":.<19}{fg.grey}'
                        f'{" <"+str(cls.algo)+">":8}{fg.off}: ')
                 x = cls.input_int(msg, min_in=0, max_in=5)
-                cls.algo = x if x != "" else cls.algo
+                cls.algo = x if x != -999 else cls.algo
 
             msg = (f'# {"TOR_"+lang['file']+" ":.<19}{fg.grey}'
                    f'{" ["+str(cls.tor_help)+"]":8}{fg.off}: ')
@@ -187,7 +187,7 @@ class Setup(File):
             else:
                 msg = f'# {lang['runs'].capitalize()+" ":.<19}{fg.grey}{runs}{fg.off}: '
                 x = cls.input_int(msg, max_in=max_run1)
-            cls.stat_runs = x if x != "" else cls.stat_runs
+            cls.stat_runs = x if x != -999 else cls.stat_runs
 
             #msg = (f'(15) {lang['thread']+" ":.<19}{fg.grey}'
             #       f'{" ["+str(cls.thread)+"]":8}{fg.off}: ')
@@ -565,16 +565,17 @@ class Setup(File):
 
 
     @classmethod
-    def input_int(cls, text, min_in=1, max_in=10, **chk) -> int|str:
+    def input_int(cls, text, min_in=1, max_in=10, **chk) -> int:
         """ returns an integer as input value
         """
+        val = -111
         while True:
             try:
                 x = input(text)
 
                 if x != "":
-                    x = int(x)
-                    if x < min_in or x > max_in:
+                    val = int(x)
+                    if val < min_in or val > max_in:
                         x = int("error")  # Exception ValueError
 
                     # check the range of allowed complexity
@@ -583,7 +584,7 @@ class Setup(File):
                     elif "chk_col" in chk and chk["chk_col"]:
                         max_in = cls.max_col(x)
 
-                    if x > max_in:
+                    if val > max_in:
                         x = int("error")
 
                 # no input but setup error
@@ -596,7 +597,11 @@ class Setup(File):
                     if cls.columns > max_in:
                         x = int("error")
 
-                return x
+                # code for [enter]
+                else:
+                    val = -999
+
+                return val
 
             except ValueError:
                 print(f'{fg.magenta}{cls.lang['only1']}: {min_in}-{max_in}{fg.off}')
@@ -642,7 +647,7 @@ class Setup(File):
                 print(f'\33[1A{" "*(len(fb)+10)}\33[{len(fb)+10}D')
 
                 #if len(fb) == 2:                    # max: '99' feedback
-                x = int(fb)
+                #x = int(fb)
 
                 if (int(fb[0]), int(fb[1])) in cls.dic_fb:
                     return int(fb[0]), int(fb[1])
